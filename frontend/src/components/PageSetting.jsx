@@ -1,18 +1,27 @@
 "use client";
 import { useState, useEffect } from "react";
 import axios from "axios";
+import { LoadingSpinner, ErrorMessage } from "./LoadingErrorStates";
+
 const baseurl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 function PageSetting(props) {
   const [imgurl, setImgurl] = useState("");
   const [displayData, setDisplayData] = useState({});
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState(null);
+  
   useEffect(() => {
     getPageData();
   }, []);
   useEffect(() => {
     displayData;
   }, [displayData]);
+  
   const getPageData = () => {
+    setIsLoading(true);
+    setErrorMessage(null);
+    
     var userData = JSON.parse(localStorage.getItem("userData")) || null;
     var token = userData.token;
     let config = {
@@ -29,11 +38,19 @@ function PageSetting(props) {
           tmp_data = { ...tmp_data, [element.key]: element.value };
         });
         setDisplayData(tmp_data);
+        setIsLoading(false);
       })
       .catch((err) => {
-        if (err.response.status == 401) {
+        if (err.response?.status == 401) {
           localStorage.clear();
           window.location.assign("/login");
+        } else {
+          const message = err.response?.data?.message || 
+                          err.message || 
+                          'ページ設定の取得に失敗しました';
+          setErrorMessage(message);
+          setIsLoading(false);
+          console.error('ページ設定取得エラー:', err);
         }
       });
   };
@@ -139,6 +156,9 @@ function PageSetting(props) {
     }
   };
 
+  if (isLoading) return <LoadingSpinner text="ページ設定を読み込み中..." />;
+  if (errorMessage) return <ErrorMessage message={errorMessage} onRetry={getPageData} />;
+  
   return (
     <div className="container">
       <div className="title">

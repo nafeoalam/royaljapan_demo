@@ -5,9 +5,11 @@ import { useState, useEffect } from "react";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import Sitemap from "@/components/Sitemap";
+import Image from "next/image";
 // import Detail from '../components/Detail';
 import axios from "axios";
 import { useRouter } from "next/navigation";
+import { LoadingSpinner, ErrorMessage } from "@/components/LoadingErrorStates";
 
 const baseurl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -27,10 +29,17 @@ function ProductDetail({ params }) {
   const [percent, setPercent] = useState(0);
   const [subtitile, setSubTitle] = useState("");
   const [count, setCount] = useState(10);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState(null);
+  
   useEffect(() => {
     getProductData();
   }, []);
+  
   const getProductData = () => {
+    setIsLoading(true);
+    setErrorMessage(null);
+    
     let config = {
       method: "get",
       url: `${baseurl}/api/product/${product_id}`,
@@ -46,8 +55,16 @@ function ProductDetail({ params }) {
         setImage2(response.data.image2);
         setImage3(response.data.image3);
         setSubTitle(response.data.package);
+        setIsLoading(false);
       })
-      .catch((err) => {});
+      .catch((err) => {
+        const message = err.response?.data?.message || 
+                        err.message || 
+                        '商品情報の取得に失敗しました';
+        setErrorMessage(message);
+        setIsLoading(false);
+        console.error('商品データの取得エラー:', err);
+      });
   };
 
   const handleSubmit = () => {
@@ -83,6 +100,11 @@ function ProductDetail({ params }) {
         </section>
         <section className="detail">
           <div className="contain">
+            {isLoading ? (
+              <LoadingSpinner text="商品情報を読み込み中..." />
+            ) : errorMessage ? (
+              <ErrorMessage message={errorMessage} onRetry={getProductData} />
+            ) : (
             <div className="wrap">
               <div className="detail-left">
                 <div className="detail-main">
@@ -178,6 +200,7 @@ function ProductDetail({ params }) {
               <span></span>
             </a>
             <p className="detail-text sp">{description}</p>
+            )}
           </div>
         </section>
       </div>
